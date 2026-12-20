@@ -663,14 +663,14 @@ function bakery(){
  const row=(no,lab,col,k,list,art)=>`<div class="bkrow"><p class="lab">${no}. ${lab.split('#').map((t,i)=>i===1?`<b style="color:${col}">${t}</b>`:t).join('')}</p><div class="bkch ${k}">${list.map((x,i)=>`<button class="wc ${cur[k]===x||(k==='n'&&cur.n===x)?'on':''}" data-k="${k}" data-i="${i}">${art(x)}<span>${k==='n'?CNT[x-1]+' 개':x[0]}</span></button>`).join('')}</div></div>`;
  const draw=()=>{let no=1;
   app.innerHTML=`<div class="scr bkshop"><div class="bkhead"><button class="btn back" id="quit">${ic('close')}</button><h2>${ic('bread')} 한글 빵집</h2><div class="dots">${Array.from({length:ROUNDS},(_,i)=>`<i class="${i<r?'d':i===r?'c':''}"></i>`).join('')}</div><span class="pill bkcoin">${ic('star')} ${coins}</span></div>
-  <img class="bkcust" src="ui/bk/cust_${cust}.webp" alt="손님" draggable="false"><div class="say bkbub"><span class="bkord">${ord.htm}</span><button class="mini" data-say="${ord.txt}">${ic('speaker')}</button></div>
+  <img class="bkcust" src="ui/bk/cust_${cust}.webp" alt="손님" draggable="false"><div class="say bkbub"><span class="bkord">${ord.htm}</span></div>
    <div class="bktray">${preview()}</div>
   <div class="panel bkpanel${L.b<=6?' easy':''}">${row(no++,'어떤 #빵#일까요?','#3f6fd8','b',breads,x=>bkImg('bread_'+x[1]))}${row(no++,'무슨 #맛#일까요?','#e8467a','f',fls,x=>bkImg('fl_'+x[1]))}<div class="bkpair${L.n&&L.t?' two':''}">${L.n?row(no++,'#몇 개#일까요?','#e8742a','n',Array.from({length:L.n},(_,i)=>i+1),x=>`<i class="cnt">${'●'.repeat(x)}</i>`):''}${L.t?row(no++,'#무엇#을 올릴까요?','#1f9a5e','t',BK_TP,x=>bkImg('tp_'+x[1])):''}</div>
    <div class="row bkbtns"><button class="btn" id="bkreset">다시 만들기</button><button class="btn main" id="bkgive">손님에게 드리기</button></div></div></div>`;
   on('#quit',quitAsk);app.querySelectorAll('[data-say]').forEach(s=>s.onclick=()=>say(s.dataset.say));
   app.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k,i=+b.dataset.i;
    if(k==='b')cur.b=breads[i];else if(k==='f')cur.f=fls[i];else if(k==='t')cur.t=BK_TP[i];else cur.n=i+1;
-   tone(620+i*30,.07);say(k==='n'?CNT[i]+' 개':(k==='b'?cur.b:k==='f'?cur.f:cur.t)[0]);draw()});
+   tone(620+i*30,.07);draw()});
   on('#bkreset',()=>{cur={n:L.n?0:1};draw()});
   on('#bkgive',give);
  };
@@ -681,9 +681,9 @@ function bakery(){
   busy=true;ding();if(first)good++;const got=first?3:1;coins+=got;
   const p=pick(['고마워요! 맛있겠다!','우와, 딱 내가 원한 거예요!','최고의 빵집이에요!']);
   fx(`<div class="bkfx">${item(cur,true)}</div>${p}<br><small>${ic('star')} +${got}</small>`,1500);say(p);
-  later(()=>{r++;if(r>=ROUNDS){finish('bakery',clamp(Math.round(good*5/ROUNDS),1,5));return}newOrder();draw();later(()=>say('어서 오세요! '+ord.txt),300)},1700);
+  later(()=>{r++;if(r>=ROUNDS){finish('bakery',clamp(Math.round(good*5/ROUNDS),1,5));return}newOrder();draw();later(()=>say('어서 오세요! 주문서를 읽어 볼까?'),300)},1700);
  };
- newOrder();draw();later(()=>say('어서 오세요! '+ord.txt),300);
+ newOrder();draw();later(()=>say('어서 오세요! 주문서를 읽어 볼까?'),300);
 }
 
 /* ---------- 아진이 돌보기 ---------- */
