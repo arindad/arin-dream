@@ -670,7 +670,7 @@ function bakery(){
   on('#quit',quitAsk);app.querySelectorAll('[data-say]').forEach(s=>s.onclick=()=>say(s.dataset.say));
   app.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k,i=+b.dataset.i;
    if(k==='b')cur.b=breads[i];else if(k==='f')cur.f=fls[i];else if(k==='t')cur.t=BK_TP[i];else cur.n=i+1;
-   tone(620+i*30,.07);draw()});
+   tone(620+i*30,.07);say(k==='n'?CNT[i]+' 개':(k==='b'?cur.b:k==='f'?cur.f:cur.t)[0]);draw()});
   on('#bkreset',()=>{cur={n:L.n?0:1};draw()});
   on('#bkgive',give);
  };
