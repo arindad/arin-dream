@@ -1,0 +1,45 @@
+# 키·비밀번호
+.env
+.env.*
+*.key
+*.pem
+*.p12
+*.pfx
+*secret*
+*credential*
+*token*
+
+# 실제 사진 (게임 그림은 webp·png만 씀)
+*.jpg
+*.jpeg
+*.heic
+*.heif
+*.gif
+*.bmp
+*.tif
+*.tiff
+*.dng
+*.mp4
+*.mov
+*photo*
+
+# 메모·문서·백업·작업 파일
+*.txt
+*.md
+*.log
+*.jsonl
+*.csv
+*.xlsx
+*.docx
+*.pdf
+*.zip
+*.bak
+*.ps1
+*.py
+*.sh
+.vscode/
+.claude/
+__pycache__/
+Thumbs.db
+desktop.ini
+.DS_Store
