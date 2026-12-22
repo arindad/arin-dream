@@ -326,6 +326,15 @@ h2{font-size:1.75em;letter-spacing:-.04em}
 .starsrow span{display:inline-block}
 .speak .ico{height:1.6em}
 .mini .ico,.back .ico,.gear .ico{height:1.2em;vertical-align:middle}
+.diceTray{display:flex;align-items:center;gap:.8em;margin:1em 0;color:#273557}
+.diceFace{display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);place-items:center;width:7.6em;height:7.6em;padding:.6em;background:linear-gradient(145deg,white 55%,#fff2f7);border:.16em solid #ffc6d9;border-radius:1.45em;box-shadow:0 .33em #f5b3cb,0 .55em .65em #85436e33}
+.diceFace b{grid-area:1/1/4/4;font-size:4.6em}
+.diceFace i{display:grid;place-items:center;width:1.68em;height:1.68em;background:#273557;border-radius:50%;color:white;font-style:normal;font-weight:bold}
+.diceFace i.counted{background:#bc386b;animation:boing .32s}
+.diceTray.rolling .diceFace{animation:diceRoll .8s ease-out}
+.dplus{font-size:3.4em;font-weight:900;font-style:normal;color:#e0628f;line-height:1}
+#diceChoices.opts .opt{font-size:2.3em;font-weight:900}
+@keyframes diceRoll{50%{transform:translateY(-.8em) rotate(200deg) scale(.8)}100%{transform:rotate(360deg)}}
 </style>
 </head>
 <body>
@@ -400,6 +409,7 @@ const ACTS={
  bakery:{t:'한글 빵집',e:ic('bread'),main:'han',mul:.3,sub:{num:.25},tired:12,skill:'han',go:()=>bakery()},
  ajin:{t:'아진이 돌보기',e:ic('bottle'),main:'han',mul:.3,sub:{body:.25},tired:10,skill:'han',go:()=>ajin()},
  numclass:{t:'숫자 교실',e:ic('blocks'),main:'num',tired:12,skill:'num',go:()=>numClass()},
+ dice:{t:'주사위 더하기',e:ic('dice'),main:'num',tired:10,go:()=>diceGame()},
  memory:{t:'짝 찾기',e:ic('cards'),main:'mem',tired:10,skill:'mem',go:()=>memory()},
  garden:{t:'튼튼 텃밭',e:ic('carrot'),main:'body',tired:-20,go:()=>gardenStart()},
  music:{t:'음악 교실',e:ic('notes'),main:'music',tired:8,go:()=>musicStart()},
@@ -408,7 +418,7 @@ const ACTS={
  wordpic:{t:'낱말 그림',e:ic('picture'),main:'art',mul:.5,sub:{han:.2},tired:8,skill:'han',go:()=>wordPic()},
  rest:{t:'집에서 쉬기',e:ic('sofa'),tired:-45,go:()=>rest()}
 };
-const PLAN_ORDER=['hanclass','bakery','ajin','write','wordpic','numclass','memory','garden','music','art','rest'];
+const PLAN_ORDER=['hanclass','bakery','ajin','write','wordpic','numclass','dice','memory','garden','music','art','rest'];
 const SKMAX={han:3,num:5,mem:3};
 
 /* ---------- 첫 화면 ---------- */
@@ -593,6 +603,75 @@ function album(back){
 }
 
 /* ---------- 문제 틀 ---------- */
+function diceGame(){
+ const count=S.age<5?1:S.age<12?2:3,mixed=S.age>=8&&S.age<12;
+ const spots=[[],[5],[1,9],[1,5,9],[1,3,7,9],[1,3,5,7,9],[1,3,4,6,7,9]];
+ let round=0,score=0;
+ function next(){
+  if(round===8){finish('dice',clamp(Math.round(score*5/8),1,5));return}
+  round++;
+  const start='주사위를 굴려 보자!';
+  app.innerHTML=`<div class="scr room dim"><div class="panel">
+   <div class="top"><button class="btn back" id="quit" aria-label="그만두기">${ic('close')}</button><h2>${ACTS.dice.e} 주사위 더하기</h2><span class="pill">${round} / 8</span></div>
+   <div class="qbody"><strong id="diceHint" style="font-size:1.45em">${start}</strong>
+    <button class="diceTray" aria-label="주사위 굴리기">${Array(count).fill('<span class="diceFace"><b>?</b></span>').join('<em class="dplus">+</em>')}</button>
+   </div><div class="row" id="diceChoices"><button class="btn main big" id="roll">굴리기</button></div>
+  </div></div>`;
+  on('#quit',quitAsk);
+  const tray=on('.diceTray',roll),button=on('#roll',roll),hint=$('#diceHint'),choices=$('#diceChoices');
+  say(start);
+  function roll(){
+   if(tray.disabled)return;
+   tray.disabled=button.disabled=true;
+   tray.classList.add('rolling');
+   boop();
+   later(reveal,800);
+  }
+  function reveal(){
+   const values=Array.from({length:count},()=>rnd(1,6)),sum=values.reduce((a,b)=>a+b);
+   tray.classList.remove('rolling');
+   tray.querySelectorAll('.diceFace').forEach((face,i)=>{
+    face.innerHTML=mixed&&i===0?`<b>${values[i]}</b>`:spots[values[i]].map(p=>
+     `<i style="grid-area:${Math.ceil(p/3)}/${(p-1)%3+1}"></i>`).join('');
+   });
+   hint.textContent=mixed?'숫자부터 이어 세어 보자!':'점이 모두 몇 개일까?';
+   say('점이 모두 몇 개일까?');
+   const others=Array.from({length:count*5+1},(_,i)=>count+i).filter(x=>x!==sum);
+   const options=shuf([sum,...shuf(others).slice(0,count===1?2:3)]);
+   choices.className='opts n'+options.length;
+   choices.innerHTML=options.map(x=>`<button class="opt">${x}</button>`).join('');
+   const cards=choices.querySelectorAll('button'),dots=tray.querySelectorAll('i');
+   let misses=0;
+   cards.forEach(card=>card.onclick=()=>{
+    cards.forEach(c=>c.disabled=true);
+    if(+card.textContent===sum){
+     score+=misses===0?1:misses===1?.5:0;
+     card.classList.add('yes');
+     ding();
+     fx(ic('star')+' '+pick(PRAISE),850);
+     later(()=>{if($('.modal'))later(waitForResume,150);else next()},1050);
+     return;
+    }
+    misses++;
+    boop();
+    card.classList.add('no');
+    hint.textContent='같이 세어 보자!';
+    dots.forEach(dot=>{dot.textContent='';dot.classList.remove('counted')});
+    dots.forEach((dot,i)=>later(()=>{
+     dot.textContent=(mixed?values[0]:0)+i+1;
+     dot.classList.add('counted');
+     tone(380+i*30,.14);
+    },350*(i+1)));
+    later(()=>{
+     hint.textContent='다시 골라 보자!';
+     cards.forEach(c=>c.disabled=c.classList.contains('no'));
+    },350*(dots.length+1));
+   });
+   function waitForResume(){if($('.modal'))later(waitForResume,150);else next()}
+  }
+ }
+ next();
+}
 function quiz(k,make){let n=0,first=0,tries=0,busy=false,q;
  const next=()=>{if(n>=5){finish(k,first);return}n++;tries=0;busy=false;q=make();draw()};
  const draw=()=>{
